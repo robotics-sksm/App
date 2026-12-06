@@ -9,6 +9,7 @@
     <link rel="icon" type="image/png" href="assets/img/RIDM.png">
     <link rel="apple-touch-icon" href="assets/img/RIDM.png">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -398,6 +399,12 @@
                         <button type="button" onclick="toggleForgotView(true)" class="text-xs text-cyan-400 hover:underline">Forgot username / password?</button>
                     </div>
                     <button id="loginSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:opacity-90 text-white font-bold text-sm shadow-lg shadow-cyan-500/20 transition-all">Sign In</button>
+                    <div class="relative flex py-4 items-center">
+                        <div class="flex-grow border-t border-gray-300"></div>
+                        <span class="flex-shrink mx-3 text-gray-400 text-xs font-medium uppercase">Or</span>
+                        <div class="flex-grow border-t border-gray-300"></div>
+                    </div>
+                    <div id="googleBtnContainer" class="flex justify-center w-full"></div>
                 </form>
             </div>
 
@@ -566,6 +573,7 @@
     <script>
         // Define your deployed Google Apps Script Web App URL here
         const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxARysbjYK6YAwyXYdrNUqLPrhZB7Qvw5X9BYelXAbRPCs5AXKcAMdeRYZAcRNIXLkHpA/exec';
+        const GOOGLE_CLIENT_ID = "PASTE_YOUR_CLIENT_ID_HERE.apps.googleusercontent.com";
         
         const api = {
           run: async function(action, payload = {}) {
@@ -592,6 +600,49 @@
           }
         };
 
+        // ==================== INITIALIZATION ====================
+        window.onload = function() { 
+            loadAnnouncements(); 
+            initGoogleSignIn();
+        };
+    
+        function initGoogleSignIn() {
+            if (typeof google !== 'undefined' && google.accounts) {
+                google.accounts.id.initialize({
+                    client_id: GOOGLE_CLIENT_ID,
+                    callback: handleGoogleLogin
+                });
+                google.accounts.id.renderButton(
+                    document.getElementById("googleBtnContainer"),
+                    { 
+                        theme: "outline", 
+                        size: "large", 
+                        text: "continue_with", 
+                        shape: "rectangular",
+                        width: document.querySelector('#loginEmail').offsetWidth
+                    }
+                );
+            }
+        }
+    
+        async function handleGoogleLogin(response) {
+            document.getElementById('loader').classList.remove('hide');
+            try {
+                const res = await api.run('loginWithGoogle', response.credential);
+                if (res.success) {
+                    localStorage.setItem('loggedInUserEmail', res.user.Email);
+                    await api.run('logStudentActivity', res.user.Email, 'Login', 'Using Google Sign-In on GitHub', 0)
+                        .catch(err => console.error("Activity logging failed in background:", err));
+                    window.top.location.href = "Portal.html";
+                } else {
+                    document.getElementById('loader').classList.add('hide');
+                    Swal.fire('Login Error', res.message, 'error');
+                }
+            } catch (err) {
+                document.getElementById('loader').classList.add('hide');
+                Swal.fire('Error', `Google Sign-In failed: ${err.message}`, 'error');
+            }
+        }
         
         // Helper to lock button & display loading state
         function setButtonLoading(btn, isLoading, originalText = '') {
