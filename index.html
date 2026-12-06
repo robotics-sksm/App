@@ -600,49 +600,7 @@
           }
         };
 
-        // ==================== INITIALIZATION ====================
-        window.onload = function() { 
-            loadAnnouncements(); 
-            initGoogleSignIn();
-        };
-    
-        function initGoogleSignIn() {
-            if (typeof google !== 'undefined' && google.accounts) {
-                google.accounts.id.initialize({
-                    client_id: GOOGLE_CLIENT_ID,
-                    callback: handleGoogleLogin
-                });
-                google.accounts.id.renderButton(
-                    document.getElementById("googleBtnContainer"),
-                    { 
-                        theme: "outline", 
-                        size: "large", 
-                        text: "continue_with", 
-                        shape: "rectangular",
-                        width: document.querySelector('#loginEmail').offsetWidth
-                    }
-                );
-            }
-        }
-    
-        async function handleGoogleLogin(response) {
-            document.getElementById('loader').classList.remove('hide');
-            try {
-                const res = await api.run('loginWithGoogle', response.credential);
-                if (res.success) {
-                    localStorage.setItem('loggedInUserEmail', res.user.Email);
-                    await api.run('logStudentActivity', res.user.Email, 'Login', 'Using Google Sign-In on GitHub', 0)
-                        .catch(err => console.error("Activity logging failed in background:", err));
-                    window.top.location.href = "Portal.html";
-                } else {
-                    document.getElementById('loader').classList.add('hide');
-                    Swal.fire('Login Error', res.message, 'error');
-                }
-            } catch (err) {
-                document.getElementById('loader').classList.add('hide');
-                Swal.fire('Error', `Google Sign-In failed: ${err.message}`, 'error');
-            }
-        }
+                // ==================== INITIALIZATION =================== //
         
         // Helper to lock button & display loading state
         function setButtonLoading(btn, isLoading, originalText = '') {
@@ -838,8 +796,51 @@
 
         window.onload = function() {
             loadServerData();
+            initGoogleSignIn();
         };
-
+        
+        function initGoogleSignIn() {
+            if (typeof google !== 'undefined' && google.accounts) {
+                google.accounts.id.initialize({
+                    client_id: GOOGLE_CLIENT_ID,
+                    callback: handleGoogleLogin
+                });
+                google.accounts.id.renderButton(
+                    document.getElementById("googleBtnContainer"),
+                    { 
+                        theme: "outline", 
+                        size: "large", 
+                        text: "continue_with", 
+                        shape: "rectangular",
+                        width: document.querySelector('#loginEmail').offsetWidth
+                    }
+                );
+            }
+        }
+        
+        async function handleGoogleLogin(response) {
+            if (!response || !response.credential) {
+                alertModal('Sign In Error', 'Google credential response was empty.');
+                return;
+            }
+        
+            try {
+                const res = await api.run('loginWithGoogle', { credential: response.credential });
+                
+                if (res && res.success) {
+                    currentUser = res.user;
+                    updateAuthUI();
+                    closeModal('loginModal');
+                    alertModal('Welcome Back', 'Signed in with Google as ' + currentUser.Username);
+                } else {
+                    alertModal('Sign In Error', res ? res.message : 'Google Sign-In failed on backend.');
+                }
+            } catch (err) {
+                console.error('Google Sign-In Error:', err);
+                alertModal('Error', 'Google Sign-In failed: ' + err.message);
+            }
+        }
+        
         async function loadServerData() {
             try {
                 const res = await api.run('getData', {});
