@@ -573,7 +573,7 @@
     <script>
         // Define your deployed Google Apps Script Web App URL here
         const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxARysbjYK6YAwyXYdrNUqLPrhZB7Qvw5X9BYelXAbRPCs5AXKcAMdeRYZAcRNIXLkHpA/exec';
-        const GOOGLE_CLIENT_ID = "PASTE_YOUR_CLIENT_ID_HERE.apps.googleusercontent.com";
+        const GOOGLE_CLIENT_ID = "791511779889-7jd796jbgbpjs8lnd0lnkks3r4chml1c.apps.googleusercontent.com";
         
         const api = {
           run: async function(action, payload = {}) {
@@ -812,7 +812,7 @@
                         size: "large", 
                         text: "continue_with", 
                         shape: "rectangular",
-                        width: 500
+                        width: Math.min(Math.max(containerWidth, 200), 400)
                     }
                 );
             }
